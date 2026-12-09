@@ -1,0 +1,15 @@
+streamlit
+pandas
+numpy
+altair
+reportlab
+matplotlib
+openpyxl
+seaborn
+scikit-learn
+statsmodels
+nbformat
+tensorflow
+plotly
+prophet
+kaleido
