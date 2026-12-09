@@ -29,27 +29,21 @@ def fix_dtypes(df, numeric_cols=None, int_cols=None, date_col='Date'):
 
     # Date conversion
     if date_col and date_col in df.columns:
-        df[date_col] = pd.to_datetime(
-            df[date_col],
-            errors='coerce',
-            format='mixed'
-        )
+        df[date_col] = pd.to_datetime(df[date_col],
+                                      errors='coerce',
+                                      format='mixed')
 
     # Numeric conversion (removes commas if string)
     for col in numeric_cols or []:
         if col in df.columns:
-            df[col] = pd.to_numeric(
-                df[col].astype(str).str.replace(',', '', regex=False),
-                errors='coerce'
-            )
+            df[col] = pd.to_numeric(df[col].astype(str).str.replace(
+                ',', '', regex=False),
+                                    errors='coerce')
 
     # Integer conversion
     for col in int_cols or []:
         if col in df.columns:
-            df[col] = pd.to_numeric(
-                df[col],
-                errors='coerce'
-            ).astype('Int64')
+            df[col] = pd.to_numeric(df[col], errors='coerce').astype('Int64')
 
     return df
 
@@ -61,26 +55,18 @@ def clean_sales_report(file_path):
     df = df.iloc[:-3].copy()
 
     numeric_cols = [
-        '#',
-        'Shifts',
-        'Total Volume (Ltr/Kg)',
-        'Petrol Qty (Ltr)',
-        'Petrol Sale (₹)',
-        'Diesel Qty (Ltr)',
-        'Diesel Sale (₹)',
-        'CNG Qty (Kg)',
-        'CNG Sale (₹)',
-        'Total Sale Amount (₹)',
-        'Cash (₹)',
-        'UPI (₹)',
-        'Card (₹)',
-        'Mobi / IOCL (₹)',
-        'Total Collection (₹)',
+        '#', 'Shifts', 'Total Volume (Ltr/Kg)', 'Petrol Qty (Ltr)',
+        'Petrol Sale (₹)', 'Diesel Qty (Ltr)', 'Diesel Sale (₹)',
+        'CNG Qty (Kg)', 'CNG Sale (₹)', 'Total Sale Amount (₹)', 'Cash (₹)',
+        'UPI (₹)', 'Card (₹)', 'Mobi / IOCL (₹)', 'Total Collection (₹)',
         'Difference (₹)'
     ]
     int_cols = ['#', 'Shifts']
 
-    df = fix_dtypes(df, numeric_cols=numeric_cols, int_cols=int_cols, date_col='Date')
+    df = fix_dtypes(df,
+                    numeric_cols=numeric_cols,
+                    int_cols=int_cols,
+                    date_col='Date')
     df = df.sort_values(by=['Date'], ascending=True).reset_index(drop=True)
     return df
 
@@ -93,7 +79,10 @@ def clean_expenses_report(file_path):
     numeric_cols = ['Amount (₹)']
     int_cols = ['ID']
 
-    df = fix_dtypes(df, numeric_cols=numeric_cols, int_cols=int_cols, date_col='Date')
+    df = fix_dtypes(df,
+                    numeric_cols=numeric_cols,
+                    int_cols=int_cols,
+                    date_col='Date')
     df = df.sort_values(by=['Date'], ascending=True).reset_index(drop=True)
     return df
 
@@ -107,7 +96,10 @@ def clean_purchase_report(file_path):
     numeric_cols = ['Quantity (L/Kg)', 'Rate (₹)', 'Total Amount (₹)']
     int_cols = ['#', 'Inv No.']
 
-    df = fix_dtypes(df, numeric_cols=numeric_cols, int_cols=int_cols, date_col='Purchase Date')
+    df = fix_dtypes(df,
+                    numeric_cols=numeric_cols,
+                    int_cols=int_cols,
+                    date_col='Purchase Date')
 
     # Supplier standardization
     df['Supplier'] = 'Indian Oil Corporation Limited'
@@ -115,11 +107,9 @@ def clean_purchase_report(file_path):
     # Fuel Type & Tank normalization
     df['Fuel Type'] = df['Fuel Type'].replace({
         'Diesel (HSD)': 'Diesel',
-        '   ': 'Petrol'
+        'Petrol (MS)': 'Petrol'
     })
-    df['Tank'] = df['Tank'].replace({
-        'HSD Tank': 'Diesel Tank'
-    })
+    df['Tank'] = df['Tank'].replace({'HSD Tank': 'Diesel Tank'})
 
     tank_mapping = {
         'CNG': 'CNG Tank',
@@ -129,11 +119,15 @@ def clean_purchase_report(file_path):
     df['Tank Match'] = df['Tank'] == df['Fuel Type'].map(tank_mapping)
     df['Invoice Missing'] = df['Inv No.'].isna()
 
-    df = df.sort_values(by=['Purchase Date', 'Inv No.'], ascending=True).reset_index(drop=True)
+    df = df.sort_values(by=['Purchase Date', 'Inv No.'],
+                        ascending=True).reset_index(drop=True)
     return df
 
 
-def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, output_dir="Petrol_Pump_Analytics"):
+def generate_analytics_and_reports(sales_clean,
+                                   expenses_clean,
+                                   purchase_clean,
+                                   output_dir="Petrol_Pump_Analytics"):
     """Compute KPI metrics and export summary CSVs + consolidated Excel workbook."""
     os.makedirs(output_dir, exist_ok=True)
 
@@ -154,23 +148,23 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
 
     pur_fuel = purchase_clean.groupby('Fuel Type').agg(
         Quantity_L_Kg=('Quantity (L/Kg)', 'sum'),
-        Total_Amount_INR=('Total Amount (₹)', 'sum')
-    )
-    pur_fuel['Average Rate (₹)'] = pur_fuel['Total_Amount_INR'] / pur_fuel['Quantity_L_Kg']
+        Total_Amount_INR=('Total Amount (₹)', 'sum'))
+    pur_fuel['Average Rate (₹)'] = pur_fuel['Total_Amount_INR'] / pur_fuel[
+        'Quantity_L_Kg']
 
     # 3. Expenses metrics
     total_expenses = expenses_clean['Amount (₹)'].sum()
-    cat_expenses = (
-        expenses_clean.groupby('Expense Category')['Amount (₹)']
-        .sum()
-        .reset_index()
-        .sort_values(by='Amount (₹)', ascending=False)
-    )
+    cat_expenses = (expenses_clean.groupby('Expense Category')
+                    ['Amount (₹)'].sum().reset_index().sort_values(
+                        by='Amount (₹)', ascending=False))
 
     # 4. Profit & Loss metrics (Weighted Cost of Goods Sold)
-    petrol_weighted_pur_rate = pur_fuel.loc['Petrol', 'Average Rate (₹)'] if 'Petrol' in pur_fuel.index else 0.0
-    diesel_weighted_pur_rate = pur_fuel.loc['Diesel', 'Average Rate (₹)'] if 'Diesel' in pur_fuel.index else 0.0
-    cng_weighted_pur_rate = pur_fuel.loc['CNG', 'Average Rate (₹)'] if 'CNG' in pur_fuel.index else 0.0
+    petrol_weighted_pur_rate = pur_fuel.loc[
+        'Petrol', 'Average Rate (₹)'] if 'Petrol' in pur_fuel.index else 0.0
+    diesel_weighted_pur_rate = pur_fuel.loc[
+        'Diesel', 'Average Rate (₹)'] if 'Diesel' in pur_fuel.index else 0.0
+    cng_weighted_pur_rate = pur_fuel.loc[
+        'CNG', 'Average Rate (₹)'] if 'CNG' in pur_fuel.index else 0.0
 
     petrol_cost_of_sales = petrol_qty * petrol_weighted_pur_rate
     diesel_cost_of_sales = diesel_qty * diesel_weighted_pur_rate
@@ -198,96 +192,71 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
 
     fuel_purchases = pur_fuel.reset_index()
     fuel_purchases.columns = [
-        "Fuel Type",
-        "Quantity (L/Kg)",
-        "Total Purchase Amount (₹)",
+        "Fuel Type", "Quantity (L/Kg)", "Total Purchase Amount (₹)",
         "Average Purchase Rate (₹)"
     ]
-    fuel_purchases.to_csv(os.path.join(output_dir, "fuel_purchases.csv"), index=False)
+    fuel_purchases.to_csv(os.path.join(output_dir, "fuel_purchases.csv"),
+                          index=False)
 
     expense_analysis = cat_expenses.copy()
     expense_analysis.columns = ["Expense Category", "Amount (₹)"]
-    expense_analysis["Percentage (%)"] = (
-        expense_analysis["Amount (₹)"] / total_expenses * 100 if total_expenses else 0
-    )
-    expense_analysis.to_csv(os.path.join(output_dir, "expense_analysis.csv"), index=False)
+    expense_analysis["Percentage (%)"] = (expense_analysis["Amount (₹)"] /
+                                          total_expenses *
+                                          100 if total_expenses else 0)
+    expense_analysis.to_csv(os.path.join(output_dir, "expense_analysis.csv"),
+                            index=False)
 
-    profit_loss = pd.DataFrame([
-        {
-            "Fuel Type": "Petrol",
-            "Sales Amount (₹)": petrol_val,
-            "Purchase Rate (₹)": petrol_weighted_pur_rate,
-            "Cost of Sales (₹)": petrol_cost_of_sales,
-            "Gross Margin (₹)": petrol_val - petrol_cost_of_sales
-        },
-        {
-            "Fuel Type": "Diesel",
-            "Sales Amount (₹)": diesel_val,
-            "Purchase Rate (₹)": diesel_weighted_pur_rate,
-            "Cost of Sales (₹)": diesel_cost_of_sales,
-            "Gross Margin (₹)": diesel_val - diesel_cost_of_sales
-        },
-        {
-            "Fuel Type": "CNG",
-            "Sales Amount (₹)": cng_val,
-            "Purchase Rate (₹)": cng_weighted_pur_rate,
-            "Cost of Sales (₹)": cng_cost_of_sales,
-            "Gross Margin (₹)": cng_val - cng_cost_of_sales
-        },
-        {
-            "Fuel Type": "TOTAL",
-            "Sales Amount (₹)": total_sales_val,
-            "Purchase Rate (₹)": None,
-            "Cost of Sales (₹)": total_cost_of_sales,
-            "Gross Margin (₹)": gross_profit
-        }
-    ])
+    profit_loss = pd.DataFrame([{
+        "Fuel Type": "Petrol",
+        "Sales Amount (₹)": petrol_val,
+        "Purchase Rate (₹)": petrol_weighted_pur_rate,
+        "Cost of Sales (₹)": petrol_cost_of_sales,
+        "Gross Margin (₹)": petrol_val - petrol_cost_of_sales
+    }, {
+        "Fuel Type": "Diesel",
+        "Sales Amount (₹)": diesel_val,
+        "Purchase Rate (₹)": diesel_weighted_pur_rate,
+        "Cost of Sales (₹)": diesel_cost_of_sales,
+        "Gross Margin (₹)": diesel_val - diesel_cost_of_sales
+    }, {
+        "Fuel Type": "CNG",
+        "Sales Amount (₹)": cng_val,
+        "Purchase Rate (₹)": cng_weighted_pur_rate,
+        "Cost of Sales (₹)": cng_cost_of_sales,
+        "Gross Margin (₹)": cng_val - cng_cost_of_sales
+    }, {
+        "Fuel Type": "TOTAL",
+        "Sales Amount (₹)": total_sales_val,
+        "Purchase Rate (₹)": None,
+        "Cost of Sales (₹)": total_cost_of_sales,
+        "Gross Margin (₹)": gross_profit
+    }])
     profit_loss["Total Expenses (₹)"] = None
     profit_loss["Net Operating Profit (₹)"] = None
-    profit_loss.loc[profit_loss["Fuel Type"] == "TOTAL", "Total Expenses (₹)"] = total_expenses
-    profit_loss.loc[profit_loss["Fuel Type"] == "TOTAL", "Net Operating Profit (₹)"] = net_operating_profit
-    profit_loss.to_csv(os.path.join(output_dir, "profit_loss.csv"), index=False)
+    profit_loss.loc[profit_loss["Fuel Type"] == "TOTAL",
+                    "Total Expenses (₹)"] = total_expenses
+    profit_loss.loc[profit_loss["Fuel Type"] == "TOTAL",
+                    "Net Operating Profit (₹)"] = net_operating_profit
+    profit_loss.to_csv(os.path.join(output_dir, "profit_loss.csv"),
+                       index=False)
 
     metrics = pd.DataFrame({
         "Metric": [
-            "Total Sales Volume",
-            "Total Sales Amount",
-            "Total Purchase Volume",
-            "Total Purchase Cost",
-            "Total Operating Expenses",
-            "Total Cost of Sales (COGS)",
-            "Gross Profit",
-            "Net Operating Profit",
-            "Petrol Quantity Sold",
-            "Petrol Sales",
-            "Diesel Quantity Sold",
-            "Diesel Sales",
-            "CNG Quantity Sold",
-            "CNG Sales",
-            "Cash Collection",
-            "UPI Collection",
-            "Card Collection",
-            "Mobi / IOCL Collection",
-            "Total Collection",
-            "Collection Difference"
+            "Total Sales Volume", "Total Sales Amount",
+            "Total Purchase Volume", "Total Purchase Cost",
+            "Total Operating Expenses", "Total Cost of Sales (COGS)",
+            "Gross Profit", "Net Operating Profit", "Petrol Quantity Sold",
+            "Petrol Sales", "Diesel Quantity Sold", "Diesel Sales",
+            "CNG Quantity Sold", "CNG Sales", "Cash Collection",
+            "UPI Collection", "Card Collection", "Mobi / IOCL Collection",
+            "Total Collection", "Collection Difference"
         ],
         "Value": [
-            total_sales_volume,
-            total_sales_val,
-            total_purchase_volume,
-            total_purchase_val,
-            total_expenses,
-            total_cost_of_sales,
-            gross_profit,
-            net_operating_profit,
-            petrol_qty,
-            petrol_val,
-            diesel_qty,
-            diesel_val,
-            cng_qty,
-            cng_val,
-            sales_clean["Cash (₹)"].sum(),
-            sales_clean["UPI (₹)"].sum(),
+            total_sales_volume, total_sales_val, total_purchase_volume,
+            total_purchase_val, total_expenses, total_cost_of_sales,
+            gross_profit, net_operating_profit, petrol_qty, petrol_val,
+            diesel_qty, diesel_val, cng_qty, cng_val,
+            sales_clean["Cash (₹)"].sum(), sales_clean["UPI (₹)"].sum(),
             sales_clean["Card (₹)"].sum(),
             sales_clean["Mobi / IOCL (₹)"].sum(),
             sales_clean["Total Collection (₹)"].sum(),
@@ -308,25 +277,24 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
         'Metric': [
             'Total Sales Volume (Ltr/Kg)', 'Total Sales Amount (₹)',
             'Total Purchase Volume (Ltr/Kg)', 'Total Purchase Cost (₹)',
-            'Total Operating Expenses (₹)',
-            'Weighted Cost of Goods Sold (₹)', 'Gross Profit (₹)',
-            'Net Operating Profit (₹)'
+            'Total Operating Expenses (₹)', 'Weighted Cost of Goods Sold (₹)',
+            'Gross Profit (₹)', 'Net Operating Profit (₹)'
         ],
         'Value': [
-            total_sales_volume, total_sales_val,
-            total_purchase_volume, total_purchase_val,
-            total_expenses,
-            total_cost_of_sales, gross_profit,
-            net_operating_profit
+            total_sales_volume, total_sales_val, total_purchase_volume,
+            total_purchase_val, total_expenses, total_cost_of_sales,
+            gross_profit, net_operating_profit
         ]
     })
 
     daily_sales_df = sales_df_excel[[
-        'Date', 'Day', 'Shifts', 'Total Volume (Ltr/Kg)', 'Total Sale Amount (₹)',
-        'Petrol Qty (Ltr)', 'Petrol Sale (₹)', 'Diesel Qty (Ltr)', 'Diesel Sale (₹)',
-        'CNG Qty (Kg)', 'CNG Sale (₹)', 'Total Collection (₹)', 'Difference (₹)'
+        'Date', 'Day', 'Shifts', 'Total Volume (Ltr/Kg)',
+        'Total Sale Amount (₹)', 'Petrol Qty (Ltr)', 'Petrol Sale (₹)',
+        'Diesel Qty (Ltr)', 'Diesel Sale (₹)', 'CNG Qty (Kg)', 'CNG Sale (₹)',
+        'Total Collection (₹)', 'Difference (₹)'
     ]].copy()
-    daily_sales_df['Date'] = pd.to_datetime(daily_sales_df['Date']).dt.strftime('%d-%m-%Y')
+    daily_sales_df['Date'] = pd.to_datetime(
+        daily_sales_df['Date']).dt.strftime('%d-%m-%Y')
 
     weekly_sales_df = sales_df_excel.groupby('Week').agg({
         'Shifts': 'sum',
@@ -342,7 +310,8 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
         'Difference (₹)': 'sum'
     }).reset_index()
     weekly_sales_df['Week'] = weekly_sales_df['Week'].apply(
-        lambda w: f"{w.start_time.strftime('%d-%m-%Y')} to {w.end_time.strftime('%d-%m-%Y')}"
+        lambda w:
+        f"{w.start_time.strftime('%d-%m-%Y')} to {w.end_time.strftime('%d-%m-%Y')}"
     )
 
     monthly_sales_df = sales_df_excel.groupby('Month').agg({
@@ -389,14 +358,18 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
 
     pl_df = pd.DataFrame({
         'Particulars': [
-            'Sales Revenue (Petrol)', 'Sales Revenue (Diesel)', 'Sales Revenue (CNG)', 'Total Sales Revenue',
-            'Cost of Sales (Petrol)', 'Cost of Sales (Diesel)', 'Cost of Sales (CNG)', 'Total Cost of Sales (COGS)',
-            'Gross Profit (Margin)', 'Operating Expenses', 'Net Operating Profit'
+            'Sales Revenue (Petrol)', 'Sales Revenue (Diesel)',
+            'Sales Revenue (CNG)', 'Total Sales Revenue',
+            'Cost of Sales (Petrol)', 'Cost of Sales (Diesel)',
+            'Cost of Sales (CNG)', 'Total Cost of Sales (COGS)',
+            'Gross Profit (Margin)', 'Operating Expenses',
+            'Net Operating Profit'
         ],
         'Amount (₹)': [
             petrol_val, diesel_val, cng_val, total_sales_val,
-            petrol_cost_of_sales, diesel_cost_of_sales, cng_cost_of_sales, total_cost_of_sales,
-            gross_profit, total_expenses, net_operating_profit
+            petrol_cost_of_sales, diesel_cost_of_sales, cng_cost_of_sales,
+            total_cost_of_sales, gross_profit, total_expenses,
+            net_operating_profit
         ]
     })
 
@@ -404,40 +377,39 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
         'Fuel Type': ['Petrol', 'Diesel', 'CNG'],
         'Assumed Opening Stock': [20000.0, 20000.0, 20000.0],
         'Total Purchases': [
-            pur_fuel.loc['Petrol', 'Quantity_L_Kg'] if 'Petrol' in pur_fuel.index else 0,
-            pur_fuel.loc['Diesel', 'Quantity_L_Kg'] if 'Diesel' in pur_fuel.index else 0,
-            pur_fuel.loc['CNG', 'Quantity_L_Kg'] if 'CNG' in pur_fuel.index else 0
+            pur_fuel.loc['Petrol',
+                         'Quantity_L_Kg'] if 'Petrol' in pur_fuel.index else 0,
+            pur_fuel.loc['Diesel',
+                         'Quantity_L_Kg'] if 'Diesel' in pur_fuel.index else 0,
+            pur_fuel.loc['CNG',
+                         'Quantity_L_Kg'] if 'CNG' in pur_fuel.index else 0
         ],
         'Total Sales': [petrol_qty, diesel_qty, cng_qty]
     })
     stock_rec_df['Expected Closing Stock'] = (
-        stock_rec_df['Assumed Opening Stock'] + stock_rec_df['Total Purchases'] - stock_rec_df['Total Sales']
-    )
+        stock_rec_df['Assumed Opening Stock'] +
+        stock_rec_df['Total Purchases'] - stock_rec_df['Total Sales'])
 
     expense_analysis_df = cat_expenses.copy()
 
     payment_analysis_df = pd.DataFrame({
         'Payment Method': ['Cash', 'UPI', 'Card', 'Mobi / IOCL'],
         'Collection Amount (₹)': [
-            sales_clean['Cash (₹)'].sum(),
-            sales_clean['UPI (₹)'].sum(),
+            sales_clean['Cash (₹)'].sum(), sales_clean['UPI (₹)'].sum(),
             sales_clean['Card (₹)'].sum(),
             sales_clean['Mobi / IOCL (₹)'].sum()
         ]
     })
     total_coll = payment_analysis_df['Collection Amount (₹)'].sum()
     payment_analysis_df['Share (%)'] = (
-        payment_analysis_df['Collection Amount (₹)'] / total_coll * 100 if total_coll else 0
-    )
+        payment_analysis_df['Collection Amount (₹)'] / total_coll *
+        100 if total_coll else 0)
 
     # Data Quality Report
     data_quality_df = pd.DataFrame({
         "Dataset": [
-            "Day-Wise Sales Report",
-            "Expenses Report",
-            "Purchase Report",
-            "Purchase Invoices Check",
-            "Fuel-Tank Mapping Check"
+            "Day-Wise Sales Report", "Expenses Report", "Purchase Report",
+            "Purchase Invoices Check", "Fuel-Tank Mapping Check"
         ],
         "Metric / Audit Check": [
             "Cleaned records count (Dropped 3 trailing summary rows)",
@@ -454,28 +426,45 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
             f"{int((~purchase_clean['Tank Match']).sum())} tank mismatches (100% matched)"
         ],
         "Status": [
-            "PASSED",
-            "PASSED",
-            "PASSED",
-            "FLAGGED & RETAINED",
-            "VERIFIED"
+            "PASSED", "PASSED", "PASSED", "FLAGGED & RETAINED", "VERIFIED"
         ]
     })
 
-    excel_report_path = os.path.join(output_dir, "Petrol_Pump_Analytics_Report.xlsx")
+    excel_report_path = os.path.join(output_dir,
+                                     "Petrol_Pump_Analytics_Report.xlsx")
     with pd.ExcelWriter(excel_report_path, engine='openpyxl') as writer:
-        exec_summary_df.to_excel(writer, sheet_name='Executive Summary', index=False)
+        exec_summary_df.to_excel(writer,
+                                 sheet_name='Executive Summary',
+                                 index=False)
         daily_sales_df.to_excel(writer, sheet_name='Daily Sales', index=False)
-        weekly_sales_df.to_excel(writer, sheet_name='Weekly Sales', index=False)
-        monthly_sales_df.to_excel(writer, sheet_name='Monthly Sales', index=False)
-        yearly_sales_df.to_excel(writer, sheet_name='Yearly Sales', index=False)
-        fuel_wise_sales_df.to_excel(writer, sheet_name='Fuel-wise Sales', index=False)
-        purchase_summary_df.to_excel(writer, sheet_name='Purchase Analysis', index=False)
+        weekly_sales_df.to_excel(writer,
+                                 sheet_name='Weekly Sales',
+                                 index=False)
+        monthly_sales_df.to_excel(writer,
+                                  sheet_name='Monthly Sales',
+                                  index=False)
+        yearly_sales_df.to_excel(writer,
+                                 sheet_name='Yearly Sales',
+                                 index=False)
+        fuel_wise_sales_df.to_excel(writer,
+                                    sheet_name='Fuel-wise Sales',
+                                    index=False)
+        purchase_summary_df.to_excel(writer,
+                                     sheet_name='Purchase Analysis',
+                                     index=False)
         pl_df.to_excel(writer, sheet_name='Profit and Loss', index=False)
-        stock_rec_df.to_excel(writer, sheet_name='Stock Reconciliation', index=False)
-        expense_analysis_df.to_excel(writer, sheet_name='Expense Analysis', index=False)
-        payment_analysis_df.to_excel(writer, sheet_name='Payment Analysis', index=False)
-        data_quality_df.to_excel(writer, sheet_name='Data Quality Report', index=False)
+        stock_rec_df.to_excel(writer,
+                              sheet_name='Stock Reconciliation',
+                              index=False)
+        expense_analysis_df.to_excel(writer,
+                                     sheet_name='Expense Analysis',
+                                     index=False)
+        payment_analysis_df.to_excel(writer,
+                                     sheet_name='Payment Analysis',
+                                     index=False)
+        data_quality_df.to_excel(writer,
+                                 sheet_name='Data Quality Report',
+                                 index=False)
 
     # Format Excel workbook with professional styles, auto-filter, and column sizing
     try:
@@ -484,15 +473,15 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
         from openpyxl.utils import get_column_letter
 
         wb = openpyxl.load_workbook(excel_report_path)
-        header_fill = PatternFill(start_color='1E3A8A', end_color='1E3A8A', fill_type='solid')
+        header_fill = PatternFill(start_color='1E3A8A',
+                                  end_color='1E3A8A',
+                                  fill_type='solid')
         header_font = Font(name='Calibri', size=11, bold=True, color='FFFFFF')
         data_font = Font(name='Calibri', size=10)
-        thin_border = Border(
-            left=Side(style='thin', color='E2E8F0'),
-            right=Side(style='thin', color='E2E8F0'),
-            top=Side(style='thin', color='E2E8F0'),
-            bottom=Side(style='thin', color='E2E8F0')
-        )
+        thin_border = Border(left=Side(style='thin', color='E2E8F0'),
+                             right=Side(style='thin', color='E2E8F0'),
+                             top=Side(style='thin', color='E2E8F0'),
+                             bottom=Side(style='thin', color='E2E8F0'))
 
         for sheetname in wb.sheetnames:
             ws = wb[sheetname]
@@ -503,7 +492,9 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
                 cell = ws.cell(row=1, column=col)
                 cell.fill = header_fill
                 cell.font = header_font
-                cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+                cell.alignment = Alignment(horizontal='center',
+                                           vertical='center',
+                                           wrap_text=True)
 
             for col in range(1, ws.max_column + 1):
                 max_len = 0
@@ -515,9 +506,13 @@ def generate_analytics_and_reports(sales_clean, expenses_clean, purchase_clean, 
                     if row > 1:
                         cell.font = data_font
                         if isinstance(cell.value, (int, float)):
-                            if any(k in header_val for k in ['(₹)', 'Amount', 'Cost', 'Margin', 'Profit', 'Rate', 'Sales']):
+                            if any(k in header_val for k in [
+                                    '(₹)', 'Amount', 'Cost', 'Margin',
+                                    'Profit', 'Rate', 'Sales'
+                            ]):
                                 cell.number_format = '₹#,##0.00'
-                            elif any(k in header_val for k in ['(L/Kg)', 'Qty', 'Volume', 'Stock']):
+                            elif any(k in header_val for k in
+                                     ['(L/Kg)', 'Qty', 'Volume', 'Stock']):
                                 cell.number_format = '#,##0.00'
 
                     val_str = str(cell.value or '')
@@ -535,7 +530,8 @@ def find_raw_file(directory, patterns):
     for root, _, files in os.walk(directory):
         for f in files:
             for pat in patterns:
-                if pat.lower() in f.lower() and f.endswith(".csv") and not f.endswith("_fixed.csv"):
+                if pat.lower() in f.lower() and f.endswith(
+                        ".csv") and not f.endswith("_fixed.csv"):
                     return os.path.join(root, f)
     return None
 
@@ -545,12 +541,13 @@ def ask_directory_gui():
     # 1. Try zenity on Linux (fast and works seamlessly on Wayland/X11 desktops)
     import subprocess
     try:
-        res = subprocess.run(
-            ["zenity", "--file-selection", "--directory", "--title=Select Raw / Unclean Data Folder"],
-            capture_output=True,
-            text=True,
-            timeout=60
-        )
+        res = subprocess.run([
+            "zenity", "--file-selection", "--directory",
+            "--title=Select Raw / Unclean Data Folder"
+        ],
+                             capture_output=True,
+                             text=True,
+                             timeout=60)
         if res.returncode == 0 and res.stdout.strip():
             return res.stdout.strip()
     except Exception:
@@ -563,7 +560,8 @@ def ask_directory_gui():
         root = tk.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
-        selected = filedialog.askdirectory(title="Select Raw / Unclean Data Folder")
+        selected = filedialog.askdirectory(
+            title="Select Raw / Unclean Data Folder")
         root.destroy()
         if selected:
             return selected
@@ -591,7 +589,9 @@ def main():
         else:
             # 3. Fallback to CLI prompt if cancelled or running in headless/no-GUI environment
             try:
-                user_input = input("Enter directory of raw/unclean data [default: current directory '.']: ").strip()
+                user_input = input(
+                    "Enter directory of raw/unclean data [default: current directory '.']: "
+                ).strip()
                 raw_dir = user_input if user_input else "."
             except (EOFError, KeyboardInterrupt):
                 raw_dir = "."
@@ -638,7 +638,8 @@ def main():
     print("Exporting cleaned master CSV files...")
     sales_clean_export = sales_clean.copy()
     sales_clean_export['Week'] = sales_clean_export['Date'].dt.to_period('W')
-    sales_clean_export['Month'] = sales_clean_export['Date'].dt.to_period('M').dt.strftime('%Y-%m-01')
+    sales_clean_export['Month'] = sales_clean_export['Date'].dt.to_period(
+        'M').dt.strftime('%Y-%m-01')
     sales_clean_export['Year'] = sales_clean_export['Date'].dt.year
 
     sales_clean_export.to_csv("./Day_Wise_Sales_Report_fixed.csv", index=False)
@@ -646,12 +647,10 @@ def main():
     purchase_clean.to_csv("./Purchase_Report_fixed.csv", index=False)
 
     print("Generating analytics files and Excel workbook...")
-    generate_analytics_and_reports(
-        sales_clean=sales_clean,
-        expenses_clean=expenses_clean,
-        purchase_clean=purchase_clean,
-        output_dir="./Petrol_Pump_Analytics"
-    )
+    generate_analytics_and_reports(sales_clean=sales_clean,
+                                   expenses_clean=expenses_clean,
+                                   purchase_clean=purchase_clean,
+                                   output_dir="./Petrol_Pump_Analytics")
 
     print("Data cleaning and analytics pipeline completed successfully!")
 
