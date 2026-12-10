@@ -9,13 +9,11 @@ dist/
 .venv/
 venv/
 
-# Generated data & reports
-data/processed/*
-!data/processed/.gitkeep
-data/reports/*
-!data/reports/.gitkeep
-dashboard/data/*
-!dashboard/data/.gitkeep
+# Data & reports
+data/
+!data/**/.gitkeep
+dashboard/data/
+!dashboard/**/.gitkeep
 
 # OS / IDE
 .DS_Store
