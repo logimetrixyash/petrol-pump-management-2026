@@ -99,7 +99,7 @@ petrol-pump-management-2026/
 │       └── tests.yml
 ├── .streamlit/
 │   └── config.toml
-├── data/ #  Generated when code is run
+├── data/                     # Generated when code is run
 │   ├── raw/                  # Raw source CSVs (never overwritten)
 │   ├── processed/            # Cleaned master CSVs
 │   └── reports/              # Excel workbook, charts/, and forecasts/
