@@ -1854,7 +1854,6 @@ def render_mis_report():
     with st.expander("View gross profit calculation details"):
 
         st.write("Fuel sales data:")
-        st.write("Fuel sales data:")
 
         fuel_sales_display = fuel_sales_data.drop(columns=["_fuel_key"],
                                                   errors="ignore")

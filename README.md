@@ -113,6 +113,9 @@ logimetrix/
 ├── run.py                                              # Master runner script
 ├── requirements.txt                                    # Python dependencies
 ├── README.md                                           # Documentation and instructions
+├── Day_Wise_Sales_Report_2026-08-30_to_2026-11-18.csv  # Raw sales dataset
+├── Expenses_2026-08-30_to_2026-11-18.csv               # Raw expenses dataset
+└── Purchase_Report_2026-08-30_to_2026-11-18.csv        # Raw purchase dataset
 ```
 ---
 

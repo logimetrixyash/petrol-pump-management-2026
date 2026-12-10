@@ -33,9 +33,17 @@ export function render(container, datasets, createChart) {
     const totalRevenue   = sumBy(sales, 'Total Sale Amount (₹)');
     const totalPurchases = sumBy(purchases, 'Total Amount (₹)');
     const totalExpenses  = sumBy(expenses, 'Amount (₹)');
-    const grossProfit    = totalRevenue - totalPurchases;
-    const netProfit      = grossProfit - totalExpenses;
+    const plTotal        = (profitLoss || []).find(r => String(r.Month || r.Category || '').toUpperCase() === 'TOTAL');
+    const netProfitMetric = (metrics || []).find(r => String(r.Metric || '').trim() === 'Net Operating Profit');
+    const grossProfit    = plTotal && plTotal['Gross Profit (₹)'] != null
+        ? toNum(plTotal['Gross Profit (₹)'])
+        : (totalRevenue - totalPurchases);
+    const netProfit      = netProfitMetric && netProfitMetric.Value != null
+        ? toNum(netProfitMetric.Value)
+        : (plTotal && plTotal['Net Profit (₹)'] != null ? toNum(plTotal['Net Profit (₹)']) : (grossProfit - totalExpenses));
     const netMargin      = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+
+    console.log(grossProfit);
 
     container.innerHTML = `
         <div class="panel" style="margin-bottom: 1rem;">
