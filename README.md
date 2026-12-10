@@ -36,13 +36,7 @@ pip install -r requirements.txt
 pip install -e . --no-deps
 ```
 
-### Step 3: Place Raw Data
-Put your raw CSV files in `data/raw/`:
-- `Day_Wise_Sales_Report_*.csv`
-- `Expenses_*.csv`
-- `Purchase_Report_*.csv`
-
-### Step 4: Run the Complete System
+### Step 3: Run the Complete System
 Run the master pipeline script. It executes data cleaning, generates all 9 analytical charts, runs the next-quarter ensemble forecast, prepares the static dashboard data, and launches both the static dashboard (`http://localhost:8000`) and the Streamlit dashboard (`http://localhost:8501`):
 
 ```bash
@@ -61,7 +55,6 @@ If you installed the package with `pip install -e . --no-deps` (or set `PYTHONPA
    ```bash
    python -m petrol_pump.pipeline.cleaning
    ```
-   *Reads from `data/raw/` (or a custom directory passed as an argument) and writes cleaned CSVs to `data/processed/` and `Petrol_Pump_Analytics_Report.xlsx` to `data/reports/`.*
 
 2. **Generate All 9 Matplotlib Charts**:
    ```bash
