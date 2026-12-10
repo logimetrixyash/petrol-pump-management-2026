@@ -651,19 +651,14 @@ def main():
     print(f"  ✔ Found Purchase file: {os.path.basename(purchase_path)}")
 
     ensure_directories()
-    project_root_abs = os.path.abspath(str(PROJECT_ROOT))
     synced_paths = []
     for src_path in (sales_path, expenses_path, purchase_path):
-        src_abs = os.path.abspath(src_path)
         dest_path = os.path.join(str(RAW_DATA_DIR), os.path.basename(src_path))
-        if src_abs != os.path.abspath(dest_path):
-            if os.path.dirname(src_abs) == project_root_abs:
-                shutil.move(src_path, dest_path)
-            else:
-                shutil.copy2(src_path, dest_path)
+        if os.path.abspath(src_path) != os.path.abspath(dest_path):
+            shutil.move(src_path, dest_path)
         synced_paths.append(dest_path)
     sales_path, expenses_path, purchase_path = synced_paths
-    print(f"  ✔ Raw files synced to: {RAW_DATA_DIR}")
+    print(f"  ✔ Raw files moved to: {RAW_DATA_DIR}")
 
     print("\nCleaning Day-Wise Sales Report...")
     sales_clean = clean_sales_report(sales_path)
