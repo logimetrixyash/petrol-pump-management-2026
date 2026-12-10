@@ -7,8 +7,8 @@ A Python-based business analytics, forecasting, and reporting system for Petrol 
 ## 1. Quick Start Guide (Step-by-Step)
 
 ```bash
-git clone https://github.com/logimetrixyash/petrol-pump-management.git
-cd petrol-pump-management
+git clone https://github.com/logimetrixyash/petrol-pump-management-2026.git
+cd petrol-pump-management-2026
 ```
 
 ### Step 1: Create & Activate a Virtual Environment
