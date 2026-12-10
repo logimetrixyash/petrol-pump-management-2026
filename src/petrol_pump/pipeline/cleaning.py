@@ -538,11 +538,18 @@ def generate_analytics_and_reports(sales_clean,
 
 def find_raw_file(directory, patterns):
     """Search a directory for files matching any of the pattern keywords."""
+    ignored_files = {
+        "fuel_sales.csv",
+        "expense_analysis.csv",
+        "fuel_purchases.csv",
+    }
     for root, _, files in os.walk(directory):
         for f in files:
+            f_lower = f.lower()
+            if f_lower in ignored_files or f_lower.endswith("_fixed.csv"):
+                continue
             for pat in patterns:
-                if pat.lower() in f.lower() and f.endswith(
-                        ".csv") and not f.endswith("_fixed.csv"):
+                if pat.lower() in f_lower and f_lower.endswith(".csv"):
                     return os.path.join(root, f)
     return None
 
@@ -594,9 +601,9 @@ def main():
         raw_dir = None
         for candidate in (str(PROJECT_ROOT), str(RAW_DATA_DIR)):
             if os.path.isdir(candidate) and all([
-                find_raw_file(candidate, ["Day_Wise_Sales", "sales"]),
-                find_raw_file(candidate, ["Expenses", "expense"]),
-                find_raw_file(candidate, ["Purchase_Report", "purchase"]),
+                find_raw_file(candidate, ["Day_Wise_Sales"]),
+                find_raw_file(candidate, ["Expenses_"]),
+                find_raw_file(candidate, ["Purchase_Report"]),
             ]):
                 raw_dir = candidate
                 print(f"Auto-detected raw files in: {raw_dir}")
