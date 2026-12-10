@@ -11,18 +11,7 @@ git clone https://github.com/logimetrixyash/petrol-pump-management.git
 cd petrol-pump-management
 ```
 
-<<<<<<< HEAD
-Follow these exact steps to set up the environment and launch the entire application from scratch:
-
-### Step 1: Open Terminal and Navigate to Project
-```bash
-cd petrol-pump-management-2026/
-```
-
-### Step 2: Create a Virtual Environment
-=======
 ### Step 1: Create & Activate a Virtual Environment
->>>>>>> 331e914 (refactor: reorganize application into modular package)
 ```bash
 python3 -m venv .venv
 ```
