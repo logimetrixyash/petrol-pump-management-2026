@@ -22,16 +22,27 @@ import numpy as np
 import pandas as pd
 from datetime import datetime
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ANALYTICS_DIR = os.path.join(BASE_DIR, "Petrol_Pump_Analytics")
-RESULTS_DIR = os.path.join(ANALYTICS_DIR, "Forecast_Results")
-DASH_DATA = os.path.join(BASE_DIR, "dashboard", "data")
+from petrol_pump.config import (
+    DASHBOARD_DATA_DIR,
+    FORECASTS_DIR,
+    PROCESSED_EXPENSES_PATH,
+    PROCESSED_PURCHASE_PATH,
+    PROCESSED_SALES_PATH,
+    PROJECT_ROOT,
+    REPORTS_DIR,
+    ensure_directories,
+)
 
-SALES_PATH = os.path.join(BASE_DIR, "Day_Wise_Sales_Report_fixed.csv")
-EXPENSES_PATH = os.path.join(BASE_DIR, "Expenses_fixed.csv")
-PURCHASES_PATH = os.path.join(BASE_DIR, "Purchase_Report_fixed.csv")
+BASE_DIR = str(PROJECT_ROOT)
+ANALYTICS_DIR = str(REPORTS_DIR)
+RESULTS_DIR = str(FORECASTS_DIR)
+DASH_DATA = str(DASHBOARD_DATA_DIR)
 
-os.makedirs(DASH_DATA, exist_ok=True)
+SALES_PATH = str(PROCESSED_SALES_PATH)
+EXPENSES_PATH = str(PROCESSED_EXPENSES_PATH)
+PURCHASES_PATH = str(PROCESSED_PURCHASE_PATH)
+
+ensure_directories()
 
 MODEL_COLS = ["Prophet", "SARIMA", "RandomForest", "Ridge", "LSTM"]
 DEFAULT_RUN = "run_Prophet-RandomForest-Ridge"

@@ -1,15 +1,17 @@
 # Petrol Pump Excel Data Analysis & Business Reporting System
 
-A Python-based business analytics and reporting system for Petrol Pump operations, converting raw operational datasets into cleaned master files, validated business reports, Matplotlib analytics charts, a consolidated multi-sheet Excel workbook, and an interactive Streamlit executive dashboard.
+A Python-based business analytics, forecasting, and reporting system for Petrol Pump operations. It converts raw operational datasets into cleaned master files, validated business reports, Matplotlib analytics charts, a consolidated multi-sheet Excel workbook, a static web dashboard, and an interactive Streamlit executive dashboard.
 
 ---
 
 ## 1. Quick Start Guide (Step-by-Step)
 
 ```bash
-git clone https://github.com/logimetrixyash/petrol-pump-management-2026
+git clone https://github.com/logimetrixyash/petrol-pump-management.git
+cd petrol-pump-management
 ```
 
+<<<<<<< HEAD
 Follow these exact steps to set up the environment and launch the entire application from scratch:
 
 ### Step 1: Open Terminal and Navigate to Project
@@ -18,108 +20,128 @@ cd petrol-pump-management-2026/
 ```
 
 ### Step 2: Create a Virtual Environment
+=======
+### Step 1: Create & Activate a Virtual Environment
+>>>>>>> 331e914 (refactor: reorganize application into modular package)
 ```bash
 python3 -m venv .venv
 ```
 
-### Step 3: Activate the Virtual Environment
-- **On Linux / macOS**:
+- **Linux / macOS**:
   ```bash
   source .venv/bin/activate
   ```
-- **On Windows (Command Prompt)**:
+- **Windows (Command Prompt)**:
   ```cmd
   .venv\Scripts\activate.bat
   ```
-- **On Windows (PowerShell)**:
+- **Windows (PowerShell)**:
   ```powershell
   .venv\Scripts\Activate.ps1
   ```
 
-### Step 4: Install Dependencies
+### Step 2: Install Dependencies & Package
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
+pip install -e . --no-deps
 ```
 
-### Step 5: Run the Complete System
-Run the all-in-one runner script. It prompts you for the directory containing the raw/unclean data (or defaults to the project root), executes data cleaning, generates all 9 analytical charts, runs the next-quarter ensemble forecast, and launches the Streamlit dashboard:
+### Step 3: Place Raw Data
+Put your raw CSV files in `data/raw/`:
+- `Day_Wise_Sales_Report_*.csv`
+- `Expenses_*.csv`
+- `Purchase_Report_*.csv`
+
+### Step 4: Run the Complete System
+Run the master pipeline script. It executes data cleaning, generates all 9 analytical charts, runs the next-quarter ensemble forecast, prepares the static dashboard data, and launches both the static dashboard (`http://localhost:8000`) and the Streamlit dashboard (`http://localhost:8501`):
+
 ```bash
-python run.py
+python scripts/run_pipeline.py
 ```
-*(You can also pass the raw data directory directly: `python run.py /path/to/raw_data`).*
-*(Once started, open your browser at **`http://localhost:8501`**).*
+
+*(You can also pass a custom raw data directory: `python scripts/run_pipeline.py /path/to/raw_data`.)*
 
 ---
 
 ## 2. Running Individual Modules (Optional)
 
-If you prefer to run parts of the pipeline separately:
+If you installed the package with `pip install -e . --no-deps` (or set `PYTHONPATH=src`), you can run each stage independently:
 
 1. **Clean Data & Generate Excel Workbook**:
    ```bash
-   python petrol_pump_data_cleaning.py
+   python -m petrol_pump.pipeline.cleaning
    ```
-   *The script will ask: `Enter directory of raw/unclean data [default: '...']:`. Press Enter to use the default project directory, or type a custom path. You can also pass it as an argument: `python petrol_pump_data_cleaning.py /path/to/raw_data`.*
-   *Generates `Day_Wise_Sales_Report_fixed.csv`, `Expenses_fixed.csv`, `Purchase_Report_fixed.csv`, and `Petrol_Pump_Analytics/Petrol_Pump_Analytics_Report.xlsx`.*
+   *Reads from `data/raw/` (or a custom directory passed as an argument) and writes cleaned CSVs to `data/processed/` and `Petrol_Pump_Analytics_Report.xlsx` to `data/reports/`.*
 
 2. **Generate All 9 Matplotlib Charts**:
    ```bash
-   python petrol_pump_analysis.py
+   python -m petrol_pump.pipeline.analysis
    ```
-   *Saves all charts directly into the `Petrol_Pump_Analytics/charts/` folder.*
+   *Saves all charts into `data/reports/charts/`.*
 
 3. **Run Next-Quarter Ensemble Forecast**:
    ```bash
-   python forecast.py
+   python -m petrol_pump.forecasting.forecasting
    ```
-   *Runs the 5-model weighted ensemble (Prophet, SARIMA, RandomForest, Ridge, LSTM) with walk-forward CV and 14-day holdout WAPE evaluation.*
+   *Runs the 5-model weighted ensemble (Prophet, SARIMA, RandomForest, Ridge, LSTM) and writes outputs to `data/reports/forecasts/`.*
 
-4. **Start Streamlit Dashboard Only**:
+4. **Prepare Static Dashboard Data**:
    ```bash
-   streamlit run app_forecast.py
+   python -m petrol_pump.dashboard.prepare_data
+   ```
+   *Populates `dashboard/data/` for the static web dashboard.*
+
+5. **Start Streamlit Dashboard Only**:
+   ```bash
+   streamlit run src/petrol_pump/dashboard/app.py
    ```
 
 ---
 
-## 3. Directory Structure
+## 3. Running Tests
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
+*(Or `pytest` if installed.)*
+
+---
+
+## 4. Directory Structure
 
 ```text
-logimetrix/
+petrol-pump-management-2026/
+├── .github/
+│   └── workflows/
+│       └── tests.yml
 ├── .streamlit/
-│   └── config.toml                                     # Streamlit theme and server configuration
-├── dashboard/
-│   ├── css/
-│   │   ├── components.css                              # Dashboard component styles
-│   │   └── styles.css                                  # Dashboard global styles
-│   ├── data/                                           # Dashboard data assets
-│   ├── js/
-│   │   ├── pages/
-│   │   │   ├── dashboard.js                            # Main dashboard page
-│   │   │   ├── daywiseSales.js                         # Day-wise sales page
-│   │   │   ├── forecast.js                             # Forecast page
-│   │   │   └── misReport.js                            # MIS report page
-│   │   ├── app.js                                      # Dashboard application entry point
-│   │   ├── dataLoader.js                               # Data loading utilities
-│   │   └── utils.js                                    # Shared helper utilities
-│   └── index.html                                      # Web dashboard HTML entry point
-├── layouts/
-│   └── dashboard.grid.json                             # Grid layout configuration
-├── app_forecast.py                                     # Streamlit web dashboard (with Forecast section)
-├── forecast.py                                         # Next-quarter 5-model ensemble forecasting module
-├── petrol_pump_data_cleaning.py                        # Data cleaning and report generation pipeline
-├── petrol_pump_analysis.py                             # Matplotlib analytical charts generator
-├── prepare_data.py                                     # Data preparation script for the web dashboard
-├── run.py                                              # Master runner script
-├── requirements.txt                                    # Python dependencies
-├── README.md                                           # Documentation and instructions
-├── Day_Wise_Sales_Report_2026-08-30_to_2026-11-18.csv  # Raw sales dataset
-├── Expenses_2026-08-30_to_2026-11-18.csv               # Raw expenses dataset
-└── Purchase_Report_2026-08-30_to_2026-11-18.csv        # Raw purchase dataset
+│   └── config.toml
+├── data/
+│   ├── raw/                  # Raw source CSVs (never overwritten)
+│   ├── processed/            # Cleaned master CSVs
+│   └── reports/              # Excel workbook, charts/, and forecasts/
+├── src/
+│   └── petrol_pump/
+│       ├── config.py         # Centralized path configuration
+│       ├── pipeline/         # cleaning.py, analysis.py, reporting.py
+│       ├── forecasting/      # forecasting.py, models.py, evaluation.py
+│       ├── dashboard/        # app.py, prepare_data.py
+│       └── utils/            # paths.py
+├── dashboard/                # Static frontend (index.html, css/, js/, layouts/, data/)
+├── scripts/
+│   └── run_pipeline.py       # Master end-to-end runner
+├── tests/                    # Unit tests
+├── docs/
+│   └── architecture.md
+├── pyproject.toml
+├── requirements.txt
+└── README.md
 ```
+
 ---
 
-## 4. Key Business Calculations
+## 5. Key Business Calculations
 
 - **Expected Closing Stock**:
   $$\text{Expected Closing Stock} = \text{Opening Stock} + \text{Purchases} - \text{Sales} + \text{Adjustments}$$

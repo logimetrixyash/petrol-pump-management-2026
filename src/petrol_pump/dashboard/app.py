@@ -1030,16 +1030,15 @@ CHART_CONFIG = {
 # -------------------------------------------------------------
 @st.cache_data
 def load_datasets():
+    from petrol_pump.config import PROCESSED_DATA_DIR, REPORTS_DIR
 
-    data_dir = os.path.dirname(os.path.abspath(__file__))
-
-    analytics_dir = os.path.join(data_dir, "Petrol_Pump_Analytics")
+    data_dir = str(PROCESSED_DATA_DIR)
+    analytics_dir = str(REPORTS_DIR)
 
     def data_path(filename):
         candidates = [
             os.path.join(data_dir, filename),
-            os.path.join(data_dir, "files", filename),
-            os.path.join(analytics_dir, filename)
+            os.path.join(analytics_dir, filename),
         ]
 
         for candidate in candidates:
@@ -1853,6 +1852,7 @@ def render_mis_report():
 
     with st.expander("View gross profit calculation details"):
 
+        st.write("Fuel sales data:")
         st.write("Fuel sales data:")
 
         fuel_sales_display = fuel_sales_data.drop(columns=["_fuel_key"],
@@ -2694,7 +2694,7 @@ def render_mis_report():
 
 @st.cache_data(show_spinner="Loading forecast from notebook artifacts...")
 def _cached_forecast(_sales_df, _expenses_df, _purchase_df):
-    from forecast import run_forecast
+    from petrol_pump.forecasting.forecasting import run_forecast
     return run_forecast(_sales_df, _expenses_df, _purchase_df)
 
 
@@ -3034,7 +3034,9 @@ selected_page = st.session_state.main_app_page
 # EXCEL DOWNLOAD
 # ============================================================
 
-excel_path = './Petrol_Pump_Analytics/Petrol_Pump_Analytics_Report.xlsx'
+from petrol_pump.config import EXCEL_REPORT_PATH
+
+excel_path = str(EXCEL_REPORT_PATH)
 
 if os.path.exists(excel_path):
     with open(excel_path, 'rb') as f:

@@ -22,13 +22,15 @@ import numpy as np
 import pandas as pd
 
 # ── Configuration ──────────────────────────────────────────────────────
+from petrol_pump.config import FORECASTS_DIR, PROCESSED_SALES_PATH, PROJECT_ROOT
+
 SEED = 42
 HOLDOUT = 14
 FORECAST_DAYS = 31
 MODEL_COLS = ["Prophet", "SARIMA", "RandomForest", "Ridge", "LSTM"]
 
-# Where the notebook writes its outputs (relative to this file)
-_RESULTS_SUBDIR = os.path.join("Petrol_Pump_Analytics", "Forecast_Results")
+# Where the notebook writes its outputs
+_RESULTS_SUBDIR = str(FORECASTS_DIR)
 
 # Preferred runs in order — first one found wins
 _PREFERRED_RUNS = [
@@ -425,10 +427,9 @@ def run_pipeline():
     tf.keras.utils.set_random_seed(SEED)
 
     # Paths
-    BASE_DIR = os.getcwd()
-    OUTPUT_DIR = os.path.join(BASE_DIR, "Petrol_Pump_Analytics",
-                              "Forecast_Results")
-    SALES_PATH = os.path.join(BASE_DIR, "Day_Wise_Sales_Report_fixed.csv")
+    BASE_DIR = str(PROJECT_ROOT)
+    OUTPUT_DIR = str(FORECASTS_DIR)
+    SALES_PATH = str(PROCESSED_SALES_PATH)
     TARGET = "Total Sale Amount (₹)"
 
     # Forecast window — DYNAMIC: computed after data load (Cell 5)
@@ -1437,11 +1438,10 @@ def run_pipeline():
 
     # === CELL 16 ===
     # ── Cell 16 ─ Configuration ──────────────────────────────────────────────
-    BASE_DIR = os.getcwd()
-    RESULTS_DIR = os.path.join(BASE_DIR, "Petrol_Pump_Analytics",
-                               "Forecast_Results")
+    BASE_DIR = str(PROJECT_ROOT)
+    RESULTS_DIR = str(FORECASTS_DIR)
     COMPARISON_DIR = os.path.join(RESULTS_DIR, "_comparison")
-    SALES_PATH = os.path.join(BASE_DIR, "Day_Wise_Sales_Report_fixed.csv")
+    SALES_PATH = str(PROCESSED_SALES_PATH)
     TARGET = "Total Sale Amount (₹)"
 
     os.makedirs(COMPARISON_DIR, exist_ok=True)

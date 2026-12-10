@@ -19,8 +19,19 @@ Outputs generated:
 """
 
 import os
+import shutil
 import pandas as pd
 import numpy as np
+
+from petrol_pump.config import (
+    PROCESSED_EXPENSES_PATH,
+    PROCESSED_PURCHASE_PATH,
+    PROCESSED_SALES_PATH,
+    PROJECT_ROOT,
+    RAW_DATA_DIR,
+    REPORTS_DIR,
+    ensure_directories,
+)
 
 
 def fix_dtypes(df, numeric_cols=None, int_cols=None, date_col='Date'):
@@ -579,22 +590,36 @@ def main():
     if len(sys.argv) > 1:
         raw_dir = sys.argv[1].strip()
     else:
-        # 2. Try opening GUI folder picker
-        print("Opening folder picker dialog...")
-        gui_dir = ask_directory_gui()
+        # 2. Auto-detect raw files in PROJECT_ROOT or RAW_DATA_DIR before prompting
+        raw_dir = None
+        for candidate in (str(PROJECT_ROOT), str(RAW_DATA_DIR)):
+            if os.path.isdir(candidate) and all([
+                find_raw_file(candidate, ["Day_Wise_Sales", "sales"]),
+                find_raw_file(candidate, ["Expenses", "expense"]),
+                find_raw_file(candidate, ["Purchase_Report", "purchase"]),
+            ]):
+                raw_dir = candidate
+                print(f"Auto-detected raw files in: {raw_dir}")
+                break
 
-        if gui_dir:
-            raw_dir = gui_dir
-            print(f"Selected via folder picker: {raw_dir}")
-        else:
-            # 3. Fallback to CLI prompt if cancelled or running in headless/no-GUI environment
-            try:
-                user_input = input(
-                    "Enter directory of raw/unclean data [default: current directory '.']: "
-                ).strip()
-                raw_dir = user_input if user_input else "."
-            except (EOFError, KeyboardInterrupt):
-                raw_dir = "."
+        if not raw_dir:
+            # 3. Try opening GUI folder picker
+            print("Opening folder picker dialog...")
+            gui_dir = ask_directory_gui()
+
+            if gui_dir:
+                raw_dir = gui_dir
+                print(f"Selected via folder picker: {raw_dir}")
+            else:
+                # 4. Fallback to CLI prompt or default RAW_DATA_DIR
+                default_raw = str(RAW_DATA_DIR)
+                try:
+                    user_input = input(
+                        f"Enter directory of raw/unclean data [default: {default_raw}]: "
+                    ).strip()
+                    raw_dir = user_input if user_input else default_raw
+                except (EOFError, KeyboardInterrupt):
+                    raw_dir = default_raw
 
     raw_dir = os.path.abspath(raw_dir)
     print(f"Reading raw data from: {raw_dir}")
@@ -625,6 +650,16 @@ def main():
     print(f"  ✔ Found Expenses file: {os.path.basename(expenses_path)}")
     print(f"  ✔ Found Purchase file: {os.path.basename(purchase_path)}")
 
+    ensure_directories()
+    synced_paths = []
+    for src_path in (sales_path, expenses_path, purchase_path):
+        dest_path = os.path.join(str(RAW_DATA_DIR), os.path.basename(src_path))
+        if os.path.abspath(src_path) != os.path.abspath(dest_path):
+            shutil.move(src_path, dest_path)
+        synced_paths.append(dest_path)
+    sales_path, expenses_path, purchase_path = synced_paths
+    print(f"  ✔ Raw files moved to: {RAW_DATA_DIR}")
+
     print("\nCleaning Day-Wise Sales Report...")
     sales_clean = clean_sales_report(sales_path)
 
@@ -642,15 +677,17 @@ def main():
         'M').dt.strftime('%Y-%m-01')
     sales_clean_export['Year'] = sales_clean_export['Date'].dt.year
 
-    sales_clean_export.to_csv("./Day_Wise_Sales_Report_fixed.csv", index=False)
-    expenses_clean.to_csv("./Expenses_fixed.csv", index=False)
-    purchase_clean.to_csv("./Purchase_Report_fixed.csv", index=False)
+    ensure_directories()
+
+    sales_clean_export.to_csv(PROCESSED_SALES_PATH, index=False)
+    expenses_clean.to_csv(PROCESSED_EXPENSES_PATH, index=False)
+    purchase_clean.to_csv(PROCESSED_PURCHASE_PATH, index=False)
 
     print("Generating analytics files and Excel workbook...")
     generate_analytics_and_reports(sales_clean=sales_clean,
                                    expenses_clean=expenses_clean,
                                    purchase_clean=purchase_clean,
-                                   output_dir="./Petrol_Pump_Analytics")
+                                   output_dir=str(REPORTS_DIR))
 
     print("Data cleaning and analytics pipeline completed successfully!")
 
