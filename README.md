@@ -14,7 +14,7 @@ Follow these exact steps to set up the environment and launch the entire applica
 
 ### Step 1: Open Terminal and Navigate to Project
 ```bash
-cd logimetrix
+cd petrol-pump-management-2026/
 ```
 
 ### Step 2: Create a Virtual Environment
