@@ -59,20 +59,29 @@ def fix_dtypes(df, numeric_cols=None, int_cols=None, date_col='Date'):
     return df
 
 
-def clean_sales_report(file_path):
-    """Load and clean Day-Wise Sales Report."""
+def _filter_date_range(df, date_col, start_date='2026-08-30'):
+    """Filter DataFrame rows to dates on or after start_date."""
+    if date_col in df.columns:
+        mask = df[date_col] >= pd.Timestamp(start_date)
+        df = df.loc[mask].copy()
+    return df
+
+
+def _clean_single_sales_report(file_path):
+    """Load and clean a single Day-Wise Sales Report."""
     # Header is at row index 18 (skiprows=18), trailing summary is last 3 rows
     df = pd.read_csv(file_path, skiprows=18)
     df = df.iloc[:-3].copy()
+    df = df.drop(columns=['Fuel Rate (₹)'], errors='ignore')
 
     numeric_cols = [
-        '#', 'Shifts', 'Total Volume (Ltr/Kg)', 'Petrol Qty (Ltr)',
+        '#', 'Nozzle Open/Close', 'Total Volume (Ltr/Kg)', 'Petrol Qty (Ltr)',
         'Petrol Sale (₹)', 'Diesel Qty (Ltr)', 'Diesel Sale (₹)',
         'CNG Qty (Kg)', 'CNG Sale (₹)', 'Total Sale Amount (₹)', 'Cash (₹)',
         'UPI (₹)', 'Card (₹)', 'Mobi / IOCL (₹)', 'Total Collection (₹)',
         'Difference (₹)'
     ]
-    int_cols = ['#', 'Shifts']
+    int_cols = ['#', 'Nozzle Open/Close']
 
     df = fix_dtypes(df,
                     numeric_cols=numeric_cols,
@@ -82,8 +91,21 @@ def clean_sales_report(file_path):
     return df
 
 
-def clean_expenses_report(file_path):
-    """Load and clean Expenses Report."""
+def clean_sales_report(file_paths):
+    """Load, sort, append, and clean one or more Day-Wise Sales Reports."""
+    if isinstance(file_paths, (str, os.PathLike)):
+        file_paths = [file_paths]
+    dfs = [_clean_single_sales_report(p) for p in file_paths]
+    df = pd.concat(dfs, ignore_index=True)
+    df = _filter_date_range(df, 'Date')
+    if 'Nozzle Open/Close' in df.columns:
+        df = df[df['Nozzle Open/Close'] > 0].copy()
+    df = df.sort_values(by=['Date'], ascending=True).reset_index(drop=True)
+    return df
+
+
+def _clean_single_expenses_report(file_path):
+    """Load and clean a single Expenses Report."""
     # Header is at row index 6 (skiprows=6)
     df = pd.read_csv(file_path, skiprows=6)
 
@@ -98,10 +120,32 @@ def clean_expenses_report(file_path):
     return df
 
 
-def clean_purchase_report(file_path):
-    """Load and clean Purchase Report with business logic standardizations."""
-    # Header is at row index 27 (skiprows=27), trailing summary is last 1 row
-    df = pd.read_csv(file_path, skiprows=27)
+def clean_expenses_report(file_paths):
+    """Load, sort, append, and clean one or more Expenses Reports."""
+    if isinstance(file_paths, (str, os.PathLike)):
+        file_paths = [file_paths]
+    dfs = [_clean_single_expenses_report(p) for p in file_paths]
+    df = pd.concat(dfs, ignore_index=True)
+    df = _filter_date_range(df, 'Date')
+    if 'Nozzle Open/Close' in df.columns:
+        df = df[df['Nozzle Open/Close'] > 0].copy()
+    df = df.sort_values(by=['Date'], ascending=True).reset_index(drop=True)
+    return df
+
+
+def _find_header_row(file_path, marker, default_skip):
+    """Find the 0-based row index containing the CSV header marker."""
+    with open(file_path, 'r', encoding='utf-8-sig', errors='replace') as f:
+        for idx, line in enumerate(f):
+            if marker in line:
+                return idx
+    return default_skip
+
+
+def _clean_single_purchase_report(file_path):
+    """Load and clean a single Purchase Report with business logic standardizations."""
+    skip = _find_header_row(file_path, 'Purchase Date', 27)
+    df = pd.read_csv(file_path, skiprows=skip)
     df = df.iloc[:-1].copy()
 
     numeric_cols = ['Quantity (L/Kg)', 'Rate (₹)', 'Total Amount (₹)']
@@ -130,6 +174,18 @@ def clean_purchase_report(file_path):
     df['Tank Match'] = df['Tank'] == df['Fuel Type'].map(tank_mapping)
     df['Invoice Missing'] = df['Inv No.'].isna()
 
+    df = df.sort_values(by=['Purchase Date', 'Inv No.'],
+                        ascending=True).reset_index(drop=True)
+    return df
+
+
+def clean_purchase_report(file_paths):
+    """Load, sort, append, and clean one or more Purchase Reports."""
+    if isinstance(file_paths, (str, os.PathLike)):
+        file_paths = [file_paths]
+    dfs = [_clean_single_purchase_report(p) for p in file_paths]
+    df = pd.concat(dfs, ignore_index=True)
+    df = _filter_date_range(df, 'Purchase Date')
     df = df.sort_values(by=['Purchase Date', 'Inv No.'],
                         ascending=True).reset_index(drop=True)
     return df
@@ -218,17 +274,27 @@ def generate_analytics_and_reports(sales_clean,
                             index=False)
 
     profit_loss = pd.DataFrame([{
-        "Fuel Type": "Petrol",
-        "Sales Amount (₹)": petrol_val,
-        "Purchase Rate (₹)": petrol_weighted_pur_rate,
-        "Cost of Sales (₹)": petrol_cost_of_sales,
-        "Gross Margin (₹)": petrol_val - petrol_cost_of_sales
+        "Fuel Type":
+        "Petrol",
+        "Sales Amount (₹)":
+        petrol_val,
+        "Purchase Rate (₹)":
+        petrol_weighted_pur_rate,
+        "Cost of Sales (₹)":
+        petrol_cost_of_sales,
+        "Gross Margin (₹)":
+        petrol_val - petrol_cost_of_sales
     }, {
-        "Fuel Type": "Diesel",
-        "Sales Amount (₹)": diesel_val,
-        "Purchase Rate (₹)": diesel_weighted_pur_rate,
-        "Cost of Sales (₹)": diesel_cost_of_sales,
-        "Gross Margin (₹)": diesel_val - diesel_cost_of_sales
+        "Fuel Type":
+        "Diesel",
+        "Sales Amount (₹)":
+        diesel_val,
+        "Purchase Rate (₹)":
+        diesel_weighted_pur_rate,
+        "Cost of Sales (₹)":
+        diesel_cost_of_sales,
+        "Gross Margin (₹)":
+        diesel_val - diesel_cost_of_sales
     }, {
         "Fuel Type": "CNG",
         "Sales Amount (₹)": cng_val,
@@ -299,7 +365,7 @@ def generate_analytics_and_reports(sales_clean,
     })
 
     daily_sales_df = sales_df_excel[[
-        'Date', 'Day', 'Shifts', 'Total Volume (Ltr/Kg)',
+        'Date', 'Day', 'Nozzle Open/Close', 'Total Volume (Ltr/Kg)',
         'Total Sale Amount (₹)', 'Petrol Qty (Ltr)', 'Petrol Sale (₹)',
         'Diesel Qty (Ltr)', 'Diesel Sale (₹)', 'CNG Qty (Kg)', 'CNG Sale (₹)',
         'Total Collection (₹)', 'Difference (₹)'
@@ -308,17 +374,28 @@ def generate_analytics_and_reports(sales_clean,
         daily_sales_df['Date']).dt.strftime('%d-%m-%Y')
 
     weekly_sales_df = sales_df_excel.groupby('Week').agg({
-        'Shifts': 'sum',
-        'Total Volume (Ltr/Kg)': 'sum',
-        'Total Sale Amount (₹)': 'sum',
-        'Petrol Qty (Ltr)': 'sum',
-        'Petrol Sale (₹)': 'sum',
-        'Diesel Qty (Ltr)': 'sum',
-        'Diesel Sale (₹)': 'sum',
-        'CNG Qty (Kg)': 'sum',
-        'CNG Sale (₹)': 'sum',
-        'Total Collection (₹)': 'sum',
-        'Difference (₹)': 'sum'
+        'Nozzle Open/Close':
+        'sum',
+        'Total Volume (Ltr/Kg)':
+        'sum',
+        'Total Sale Amount (₹)':
+        'sum',
+        'Petrol Qty (Ltr)':
+        'sum',
+        'Petrol Sale (₹)':
+        'sum',
+        'Diesel Qty (Ltr)':
+        'sum',
+        'Diesel Sale (₹)':
+        'sum',
+        'CNG Qty (Kg)':
+        'sum',
+        'CNG Sale (₹)':
+        'sum',
+        'Total Collection (₹)':
+        'sum',
+        'Difference (₹)':
+        'sum'
     }).reset_index()
     weekly_sales_df['Week'] = weekly_sales_df['Week'].apply(
         lambda w:
@@ -326,32 +403,54 @@ def generate_analytics_and_reports(sales_clean,
     )
 
     monthly_sales_df = sales_df_excel.groupby('Month').agg({
-        'Shifts': 'sum',
-        'Total Volume (Ltr/Kg)': 'sum',
-        'Total Sale Amount (₹)': 'sum',
-        'Petrol Qty (Ltr)': 'sum',
-        'Petrol Sale (₹)': 'sum',
-        'Diesel Qty (Ltr)': 'sum',
-        'Diesel Sale (₹)': 'sum',
-        'CNG Qty (Kg)': 'sum',
-        'CNG Sale (₹)': 'sum',
-        'Total Collection (₹)': 'sum',
-        'Difference (₹)': 'sum'
+        'Nozzle Open/Close':
+        'sum',
+        'Total Volume (Ltr/Kg)':
+        'sum',
+        'Total Sale Amount (₹)':
+        'sum',
+        'Petrol Qty (Ltr)':
+        'sum',
+        'Petrol Sale (₹)':
+        'sum',
+        'Diesel Qty (Ltr)':
+        'sum',
+        'Diesel Sale (₹)':
+        'sum',
+        'CNG Qty (Kg)':
+        'sum',
+        'CNG Sale (₹)':
+        'sum',
+        'Total Collection (₹)':
+        'sum',
+        'Difference (₹)':
+        'sum'
     }).reset_index()
     monthly_sales_df['Month'] = monthly_sales_df['Month'].dt.strftime('%B %Y')
 
     yearly_sales_df = sales_df_excel.groupby('Year').agg({
-        'Shifts': 'sum',
-        'Total Volume (Ltr/Kg)': 'sum',
-        'Total Sale Amount (₹)': 'sum',
-        'Petrol Qty (Ltr)': 'sum',
-        'Petrol Sale (₹)': 'sum',
-        'Diesel Qty (Ltr)': 'sum',
-        'Diesel Sale (₹)': 'sum',
-        'CNG Qty (Kg)': 'sum',
-        'CNG Sale (₹)': 'sum',
-        'Total Collection (₹)': 'sum',
-        'Difference (₹)': 'sum'
+        'Nozzle Open/Close':
+        'sum',
+        'Total Volume (Ltr/Kg)':
+        'sum',
+        'Total Sale Amount (₹)':
+        'sum',
+        'Petrol Qty (Ltr)':
+        'sum',
+        'Petrol Sale (₹)':
+        'sum',
+        'Diesel Qty (Ltr)':
+        'sum',
+        'Diesel Sale (₹)':
+        'sum',
+        'CNG Qty (Kg)':
+        'sum',
+        'CNG Sale (₹)':
+        'sum',
+        'Total Collection (₹)':
+        'sum',
+        'Difference (₹)':
+        'sum'
     }).reset_index()
 
     fuel_wise_sales_df = pd.DataFrame({
@@ -436,9 +535,8 @@ def generate_analytics_and_reports(sales_clean,
             f"{int(purchase_clean['Invoice Missing'].sum())} missing invoices flagged",
             f"{int((~purchase_clean['Tank Match']).sum())} tank mismatches (100% matched)"
         ],
-        "Status": [
-            "PASSED", "PASSED", "PASSED", "FLAGGED & RETAINED", "VERIFIED"
-        ]
+        "Status":
+        ["PASSED", "PASSED", "PASSED", "FLAGGED & RETAINED", "VERIFIED"]
     })
 
     excel_report_path = os.path.join(output_dir,
@@ -589,6 +687,18 @@ def ask_directory_gui():
     return None
 
 
+def find_raw_files(directory, prefix):
+    """Return sorted list of CSV files in directory matching the given prefix."""
+    if not os.path.isdir(directory):
+        return []
+    matches = [
+        os.path.join(directory, fname)
+        for fname in sorted(os.listdir(directory))
+        if fname.startswith(prefix) and fname.lower().endswith(".csv")
+    ]
+    return matches
+
+
 def main():
     import sys
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -601,9 +711,9 @@ def main():
         raw_dir = None
         for candidate in (str(PROJECT_ROOT), str(RAW_DATA_DIR)):
             if os.path.isdir(candidate) and all([
-                find_raw_file(candidate, ["Day_Wise_Sales"]),
-                find_raw_file(candidate, ["Expenses_"]),
-                find_raw_file(candidate, ["Purchase_Report"]),
+                    find_raw_files(candidate, "Day_Wise_Sales_Report_"),
+                    find_raw_files(candidate, "Expenses_"),
+                    find_raw_files(candidate, "Purchase_Report_"),
             ]):
                 raw_dir = candidate
                 print(f"Auto-detected raw files in: {raw_dir}")
@@ -635,16 +745,16 @@ def main():
         print(f"❌ Error: Directory '{raw_dir}' does not exist.")
         sys.exit(1)
 
-    sales_path = find_raw_file(raw_dir, ["Day_Wise_Sales", "sales"])
-    expenses_path = find_raw_file(raw_dir, ["Expenses", "expense"])
-    purchase_path = find_raw_file(raw_dir, ["Purchase_Report", "purchase"])
+    sales_paths = find_raw_files(raw_dir, "Day_Wise_Sales_Report_")
+    expenses_paths = find_raw_files(raw_dir, "Expenses_")
+    purchase_paths = find_raw_files(raw_dir, "Purchase_Report_")
 
     missing = []
-    if not sales_path:
+    if not sales_paths:
         missing.append("Sales Report CSV (e.g. Day_Wise_Sales_Report_*.csv)")
-    if not expenses_path:
+    if not expenses_paths:
         missing.append("Expenses CSV (e.g. Expenses_*.csv)")
-    if not purchase_path:
+    if not purchase_paths:
         missing.append("Purchase Report CSV (e.g. Purchase_Report_*.csv)")
 
     if missing:
@@ -653,33 +763,39 @@ def main():
             print(f"   - {m}")
         sys.exit(1)
 
-    print(f"  ✔ Found Sales file:    {os.path.basename(sales_path)}")
-    print(f"  ✔ Found Expenses file: {os.path.basename(expenses_path)}")
-    print(f"  ✔ Found Purchase file: {os.path.basename(purchase_path)}")
+    print(f"  ✔ Found {len(sales_paths)} Sales file(s):    {[os.path.basename(p) for p in sales_paths]}")
+    print(f"  ✔ Found {len(expenses_paths)} Expenses file(s): {[os.path.basename(p) for p in expenses_paths]}")
+    print(f"  ✔ Found {len(purchase_paths)} Purchase file(s): {[os.path.basename(p) for p in purchase_paths]}")
 
     ensure_directories()
     project_root_abs = os.path.abspath(str(PROJECT_ROOT))
-    synced_paths = []
-    for src_path in (sales_path, expenses_path, purchase_path):
-        src_abs = os.path.abspath(src_path)
-        dest_path = os.path.join(str(RAW_DATA_DIR), os.path.basename(src_path))
-        if src_abs != os.path.abspath(dest_path):
-            if os.path.dirname(src_abs) == project_root_abs:
-                shutil.move(src_path, dest_path)
-            else:
-                shutil.copy2(src_path, dest_path)
-        synced_paths.append(dest_path)
-    sales_path, expenses_path, purchase_path = synced_paths
+
+    def _sync_files(paths):
+        synced = []
+        for src_path in paths:
+            src_abs = os.path.abspath(src_path)
+            dest_path = os.path.join(str(RAW_DATA_DIR), os.path.basename(src_path))
+            if src_abs != os.path.abspath(dest_path):
+                if os.path.dirname(src_abs) == project_root_abs:
+                    shutil.move(src_path, dest_path)
+                else:
+                    shutil.copy2(src_path, dest_path)
+            synced.append(dest_path)
+        return synced
+
+    sales_paths = _sync_files(sales_paths)
+    expenses_paths = _sync_files(expenses_paths)
+    purchase_paths = _sync_files(purchase_paths)
     print(f"  ✔ Raw files synced to: {RAW_DATA_DIR}")
 
     print("\nCleaning Day-Wise Sales Report...")
-    sales_clean = clean_sales_report(sales_path)
+    sales_clean = clean_sales_report(sales_paths)
 
     print("Cleaning Expenses Report...")
-    expenses_clean = clean_expenses_report(expenses_path)
+    expenses_clean = clean_expenses_report(expenses_paths)
 
     print("Cleaning Purchase Report...")
-    purchase_clean = clean_purchase_report(purchase_path)
+    purchase_clean = clean_purchase_report(purchase_paths)
 
     # Save cleaned / fixed master CSV files
     print("Exporting cleaned master CSV files...")
